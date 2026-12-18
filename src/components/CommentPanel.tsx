@@ -100,7 +100,7 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
 
       {/* Comment List */}
       <ScrollView
-        style={[styles.scrollView, inline ? { flex: 0, flexGrow: 0, maxHeight: inlineMaxListHeight } : null]}
+        style={[styles.scrollView, inline ? { flexGrow: 0, flexShrink: 1, flexBasis: 'auto', maxHeight: inlineMaxListHeight } : null]}
         contentContainerStyle={[styles.scrollContent, inline ? styles.scrollContentInline : null]}
         showsVerticalScrollIndicator={Platform.OS === 'web'}
         nestedScrollEnabled={inline}
@@ -143,8 +143,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#fff',
   },
+  // Not `flex: 0`: on web that means a basis of 0%, which collapses the panel in an auto-height page.
   containerInline: {
-    flex: 0,
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
     alignSelf: 'stretch',
   },
   header: {

@@ -82,6 +82,11 @@ export const CommentInput: React.FC<CommentInputProps> = ({
           multiline
           maxLength={1000}
           autoFocus={autoFocus}
+          accessibilityLabel={placeholder ?? 'Write a comment'}
+          // Web: Enter sends, Shift+Enter makes a new line (chat convention). Native keeps the send button.
+          onKeyPress={Platform.OS === 'web' ? (e: any) => {
+            if (e.nativeEvent?.key === 'Enter' && !e.nativeEvent?.shiftKey) { e.preventDefault?.(); handleSubmit(); }
+          } : undefined}
         />
         <View style={styles.buttonContainer}>
           {showCancel && (
@@ -95,6 +100,8 @@ export const CommentInput: React.FC<CommentInputProps> = ({
           <TouchableOpacity
             onPress={handleSubmit}
             disabled={!text.trim()}
+            accessibilityRole="button"
+            accessibilityLabel="Send comment"
             style={[
               styles.button,
               { backgroundColor: t.surface },
