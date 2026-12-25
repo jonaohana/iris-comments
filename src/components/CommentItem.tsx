@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Platform,
   Image,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { CommentItemProps } from '../types';
@@ -25,6 +26,8 @@ export const CommentItem: React.FC<CommentItemProps> = ({
   onDelete,
   onLike,
   onUnlike,
+  canModerate = false,
+  onReport,
   enableLikes,
   enableEditing,
   enableDeleting,
@@ -47,9 +50,10 @@ export const CommentItem: React.FC<CommentItemProps> = ({
     }
   };
 
-  const handleReply = (text: string) => {
-    onReply(text, comment.id);
+  const handleReply = async (text: string) => {
+    if ((await onReply(text, comment.id)) === false) return false;
     setShowReplyInput(false);
+    return true;
   };
 
   const handleEdit = (text: string) => {
@@ -58,9 +62,15 @@ export const CommentItem: React.FC<CommentItemProps> = ({
   };
 
   const handleDelete = () => {
-    if (confirm('Are you sure you want to delete this comment?')) {
-      onDelete?.(comment.id);
+    // `confirm` only exists in browsers.
+    if (Platform.OS === 'web') {
+      if (window.confirm('Delete this comment?')) onDelete?.(comment.id);
+      return;
     }
+    Alert.alert('Delete this comment?', undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => onDelete?.(comment.id) },
+    ]);
   };
 
   const formatTimestamp = (timestamp: string) => {
@@ -122,11 +132,13 @@ export const CommentItem: React.FC<CommentItemProps> = ({
           )}
 
           {/* Actions */}
-          <View style={styles.actions}>
+          <View style={[styles.actions, t.touch && styles.actionsTouch]}>
             {enableLikes && (
               <TouchableOpacity
                 onPress={handleLikeToggle}
-                style={styles.actionButton}
+                style={[styles.actionButton, t.touch && styles.actionTouch]}
+                accessibilityRole="button"
+                accessibilityLabel={isLiked ? 'Unlike' : 'Like'}
               >
                 <Ionicons
                   name={isLiked ? 'heart' : 'heart-outline'}
@@ -144,7 +156,7 @@ export const CommentItem: React.FC<CommentItemProps> = ({
             {canReply && (
               <TouchableOpacity
                 onPress={() => setShowReplyInput(!showReplyInput)}
-                style={styles.actionButton}
+                style={[styles.actionButton, t.touch && styles.actionTouch]}
               >
                 <Ionicons name="chatbubble-outline" size={14} color={t.textMuted} />
                 <Text style={[styles.actionText, { color: t.textMuted }]}>Reply</Text>
@@ -154,17 +166,23 @@ export const CommentItem: React.FC<CommentItemProps> = ({
             {isOwner && enableEditing && !isEditing && (
               <TouchableOpacity
                 onPress={() => setIsEditing(true)}
-                style={styles.actionButton}
+                style={[styles.actionButton, t.touch && styles.actionTouch]}
               >
                 <Ionicons name="create-outline" size={14} color={t.textMuted} />
                 <Text style={[styles.actionText, { color: t.textMuted }]}>Edit</Text>
               </TouchableOpacity>
             )}
 
-            {isOwner && enableDeleting && (
-              <TouchableOpacity onPress={handleDelete} style={styles.actionButton}>
+            {(isOwner || canModerate) && enableDeleting && (
+              <TouchableOpacity onPress={handleDelete} style={[styles.actionButton, t.touch && styles.actionTouch]}>
                 <Ionicons name="trash-outline" size={14} color="#ff3b30" />
                 <Text style={[styles.actionText, styles.deleteText]}>Delete</Text>
+              </TouchableOpacity>
+            )}
+
+            {!isOwner && onReport && (
+              <TouchableOpacity onPress={() => onReport(comment.id)} style={[styles.actionButton, t.touch && styles.actionTouch]} accessibilityRole="button" accessibilityLabel="Report this comment">
+                <Ionicons name="flag-outline" size={14} color={t.textMuted} />
               </TouchableOpacity>
             )}
           </View>
@@ -176,7 +194,7 @@ export const CommentItem: React.FC<CommentItemProps> = ({
                 onSubmit={handleReply}
                 onCancel={() => setShowReplyInput(false)}
                 showCancel={true}
-                placeholder={`Reply to ${comment.userName}...`}
+                placeholder={t.touch ? 'Reply...' : `Reply to ${comment.userName}...`}
                 autoFocus={true}
               />
             </View>
@@ -186,7 +204,7 @@ export const CommentItem: React.FC<CommentItemProps> = ({
           {replies.length > 0 && (
             <TouchableOpacity
               onPress={() => setShowReplies(!showReplies)}
-              style={styles.toggleReplies}
+              style={[styles.toggleReplies, t.touch && styles.repliesTouch]}
             >
               <Ionicons
                 name={showReplies ? 'chevron-up' : 'chevron-down'}
@@ -219,6 +237,8 @@ export const CommentItem: React.FC<CommentItemProps> = ({
             onDelete={onDelete}
             onLike={onLike}
             onUnlike={onUnlike}
+            canModerate={canModerate}
+            onReport={onReport}
             enableLikes={enableLikes}
             enableEditing={enableEditing}
             enableDeleting={enableDeleting}
@@ -289,6 +309,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+  },
+  actionTouch: {
+    minHeight: 44,
+    minWidth: 32,
+  },
+  // The taller targets take the room that was between the words.
+  actionsTouch: {
+    marginTop: -8,
+    marginBottom: -12,
+  },
+  repliesTouch: {
+    minHeight: 44,
+    marginBottom: -12,
   },
   actionText: {
     fontSize: 12,

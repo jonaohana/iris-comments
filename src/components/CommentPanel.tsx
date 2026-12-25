@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -37,8 +37,16 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
   inlineMaxListHeight = 320,
   lockedMessage,
   onLockedPress,
+  defaultSort = 'newest',
+  stickToEnd = false,
+  emptyTitle = 'No comments yet',
+  emptyText = 'Be the first to comment!',
+  canModerate = false,
+  onReportComment,
 }) => {
-  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'popular'>('newest');
+  const listRef = useRef<ScrollView>(null);
+  const atEnd = useRef(true);
+  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'popular'>(defaultSort);
   const t = { ...DEFAULT_COMMENT_THEME, ...(theme ?? {}) };
 
   const sortedComments = [...comments].sort((a, b) => {
@@ -54,13 +62,9 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
     }
   });
 
-  const handleAddComment = (text: string) => {
-    onAddComment(text);
-  };
+  const handleAddComment = (text: string) => onAddComment(text);
 
-  const handleReply = (text: string, parentId: string) => {
-    onAddComment(text, parentId);
-  };
+  const handleReply = (text: string, parentId: string) => onAddComment(text, parentId);
 
   const commentCount = comments.length;
 
@@ -104,6 +108,13 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
         contentContainerStyle={[styles.scrollContent, inline ? styles.scrollContentInline : null]}
         showsVerticalScrollIndicator={Platform.OS === 'web'}
         nestedScrollEnabled={inline}
+        ref={listRef}
+        scrollEventThrottle={100}
+        onScroll={stickToEnd ? (e) => {
+          const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+          atEnd.current = contentSize.height - contentOffset.y - layoutMeasurement.height < 80;
+        } : undefined}
+        onContentSizeChange={stickToEnd ? () => { if (atEnd.current) listRef.current?.scrollToEnd({ animated: false }); } : undefined}
       >
         {sortedComments.length > 0 ? (
           <CommentList
@@ -117,16 +128,18 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
             onDelete={onDeleteComment}
             onLike={onLikeComment}
             onUnlike={onUnlikeComment}
+            canModerate={canModerate}
+            onReport={onReportComment}
             enableLikes={enableLikes}
             enableEditing={enableEditing}
             enableDeleting={enableDeleting}
             enableReplies={enableReplies}
           />
         ) : (
-          <View style={[styles.emptyState, inline ? { flex: 0, paddingVertical: 20 } : null]}>
-            <Ionicons name="chatbubbles-outline" size={48} color={t.textFaint} />
-            <Text style={[styles.emptyStateText, { color: t.textFaint }]}>No comments yet</Text>
-            <Text style={[styles.emptyStateSubtext, { color: t.textFaint }]}>Be the first to comment!</Text>
+          <View style={[styles.emptyState, inline ? styles.emptyInline : t.touch ? styles.emptyTouch : null]}>
+            {t.touch && !inline ? null : <Ionicons name="chatbubbles-outline" size={48} color={t.textFaint} />}
+            <Text style={[styles.emptyStateText, { color: t.textFaint }]}>{emptyTitle}</Text>
+            <Text style={[styles.emptyStateSubtext, { color: t.textFaint }]}>{emptyText}</Text>
           </View>
         )}
       </ScrollView>
@@ -216,6 +229,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: 60,
+  },
+  // Not `flex: 0` (see containerInline): the picture was cut off.
+  emptyInline: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    paddingVertical: 20,
+  },
+  // Phones: the words fit in a short box too.
+  emptyTouch: {
+    paddingVertical: 8,
   },
   emptyStateText: {
     fontSize: 16,

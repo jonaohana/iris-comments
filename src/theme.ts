@@ -10,6 +10,8 @@ export interface CommentTheme {
   textFaint: string;        // placeholders / empty state
   accent: string;           // active sort, links, send icon, avatar fallback
   inputBackground: string;  // text input fill
+  gutter?: number;          // side padding of the thread and the input, to line up with the page around (default 12 and 8)
+  touch?: boolean;          // phones: 44px targets, and 16px typed text so iOS Safari doesn't zoom in
 }
 
 export const DEFAULT_COMMENT_THEME: CommentTheme = {

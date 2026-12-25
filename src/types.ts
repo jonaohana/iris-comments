@@ -31,7 +31,8 @@ export interface CommentPanelProps {
   currentUserId: string;
   currentUserName: string;
   currentUserAvatar?: string;
-  onAddComment: (text: string, parentId?: string) => void;
+  /** Resolve to false when it could not be sent: the text goes back into the box instead of being lost. */
+  onAddComment: (text: string, parentId?: string) => void | Promise<boolean | void>;
   onEditComment?: (commentId: string, text: string) => void;
   onDeleteComment?: (commentId: string) => void;
   onLikeComment?: (commentId: string) => void;
@@ -52,6 +53,17 @@ export interface CommentPanelProps {
    */
   inline?: boolean;
   inlineMaxListHeight?: number; // Default: 320
+  /** Order when the panel opens. Default "newest". Use "oldest" with `stickToEnd` for a running conversation. */
+  defaultSort?: 'newest' | 'oldest' | 'popular';
+  /** Chat-like: keep the end of the list in view as comments arrive (unless the reader scrolled up). */
+  stickToEnd?: boolean;
+  /** The empty state's two lines. */
+  emptyTitle?: string;
+  emptyText?: string;
+  /** The viewer runs this place: Delete shows on everyone's comments, not only their own. */
+  canModerate?: boolean;
+  /** Shows "Report" on other people's comments. */
+  onReportComment?: (commentId: string) => void;
   /** Set when the viewer can't write (e.g. signed out): the input is faded and shows this instead. */
   lockedMessage?: string;
   /** Tapping the locked input (usually: go to sign-in). */
@@ -66,11 +78,13 @@ export interface CommentItemProps {
   nestingLevel: number;
   maxNestingLevel: number;
   replies: Comment[];
-  onReply: (text: string, parentId: string) => void;
+  onReply: (text: string, parentId: string) => void | Promise<boolean | void>;
   onEdit?: (commentId: string, text: string) => void;
   onDelete?: (commentId: string) => void;
   onLike?: (commentId: string) => void;
   onUnlike?: (commentId: string) => void;
+  canModerate?: boolean;
+  onReport?: (commentId: string) => void;
   enableLikes: boolean;
   enableEditing: boolean;
   enableDeleting: boolean;
@@ -78,7 +92,8 @@ export interface CommentItemProps {
 }
 
 export interface CommentInputProps {
-  onSubmit: (text: string) => void;
+  /** Resolve to false to get the text back in the box. */
+  onSubmit: (text: string) => void | Promise<boolean | void>;
   placeholder?: string;
   autoFocus?: boolean;
   initialValue?: string;

@@ -39,7 +39,7 @@ const react_native_1 = require("react-native");
 const vector_icons_1 = require("@expo/vector-icons");
 const CommentInput_1 = require("./CommentInput");
 const theme_1 = require("../theme");
-const CommentItem = ({ comment, currentUserId, currentUserName, currentUserAvatar, nestingLevel, maxNestingLevel, replies, onReply, onEdit, onDelete, onLike, onUnlike, enableLikes, enableEditing, enableDeleting, enableReplies, }) => {
+const CommentItem = ({ comment, currentUserId, currentUserName, currentUserAvatar, nestingLevel, maxNestingLevel, replies, onReply, onEdit, onDelete, onLike, onUnlike, canModerate = false, onReport, enableLikes, enableEditing, enableDeleting, enableReplies, }) => {
     const t = (0, theme_1.useCommentTheme)();
     const [showReplyInput, setShowReplyInput] = (0, react_1.useState)(false);
     const [isEditing, setIsEditing] = (0, react_1.useState)(false);
@@ -55,18 +55,27 @@ const CommentItem = ({ comment, currentUserId, currentUserName, currentUserAvata
             onLike?.(comment.id);
         }
     };
-    const handleReply = (text) => {
-        onReply(text, comment.id);
+    const handleReply = async (text) => {
+        if ((await onReply(text, comment.id)) === false)
+            return false;
         setShowReplyInput(false);
+        return true;
     };
     const handleEdit = (text) => {
         onEdit?.(comment.id, text);
         setIsEditing(false);
     };
     const handleDelete = () => {
-        if (confirm('Are you sure you want to delete this comment?')) {
-            onDelete?.(comment.id);
+        // `confirm` only exists in browsers.
+        if (react_native_1.Platform.OS === 'web') {
+            if (window.confirm('Delete this comment?'))
+                onDelete?.(comment.id);
+            return;
         }
+        react_native_1.Alert.alert('Delete this comment?', undefined, [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Delete', style: 'destructive', onPress: () => onDelete?.(comment.id) },
+        ]);
     };
     const formatTimestamp = (timestamp) => {
         const date = new Date(timestamp);
@@ -98,7 +107,7 @@ const CommentItem = ({ comment, currentUserId, currentUserName, currentUserAvata
                         comment.isEdited && ' (edited)')),
                 isEditing ? (react_1.default.createElement(CommentInput_1.CommentInput, { onSubmit: handleEdit, onCancel: () => setIsEditing(false), showCancel: true, initialValue: comment.text, placeholder: "Edit comment...", autoFocus: true })) : (react_1.default.createElement(react_native_1.Text, { style: [styles.commentText, { color: t.text }] }, comment.text)),
                 react_1.default.createElement(react_native_1.View, { style: styles.actions },
-                    enableLikes && (react_1.default.createElement(react_native_1.TouchableOpacity, { onPress: handleLikeToggle, style: styles.actionButton },
+                    enableLikes && (react_1.default.createElement(react_native_1.TouchableOpacity, { onPress: handleLikeToggle, style: styles.actionButton, accessibilityRole: "button", accessibilityLabel: isLiked ? 'Unlike' : 'Like' },
                         react_1.default.createElement(vector_icons_1.Ionicons, { name: isLiked ? 'heart' : 'heart-outline', size: 16, color: isLiked ? '#ff3b30' : t.textMuted }),
                         comment.likes.length > 0 && (react_1.default.createElement(react_native_1.Text, { style: [styles.actionText, { color: t.textMuted }, isLiked && styles.likedText] }, comment.likes.length)))),
                     canReply && (react_1.default.createElement(react_native_1.TouchableOpacity, { onPress: () => setShowReplyInput(!showReplyInput), style: styles.actionButton },
@@ -107,9 +116,11 @@ const CommentItem = ({ comment, currentUserId, currentUserName, currentUserAvata
                     isOwner && enableEditing && !isEditing && (react_1.default.createElement(react_native_1.TouchableOpacity, { onPress: () => setIsEditing(true), style: styles.actionButton },
                         react_1.default.createElement(vector_icons_1.Ionicons, { name: "create-outline", size: 14, color: t.textMuted }),
                         react_1.default.createElement(react_native_1.Text, { style: [styles.actionText, { color: t.textMuted }] }, "Edit"))),
-                    isOwner && enableDeleting && (react_1.default.createElement(react_native_1.TouchableOpacity, { onPress: handleDelete, style: styles.actionButton },
+                    (isOwner || canModerate) && enableDeleting && (react_1.default.createElement(react_native_1.TouchableOpacity, { onPress: handleDelete, style: styles.actionButton },
                         react_1.default.createElement(vector_icons_1.Ionicons, { name: "trash-outline", size: 14, color: "#ff3b30" }),
-                        react_1.default.createElement(react_native_1.Text, { style: [styles.actionText, styles.deleteText] }, "Delete")))),
+                        react_1.default.createElement(react_native_1.Text, { style: [styles.actionText, styles.deleteText] }, "Delete"))),
+                    !isOwner && onReport && (react_1.default.createElement(react_native_1.TouchableOpacity, { onPress: () => onReport(comment.id), style: styles.actionButton, accessibilityRole: "button", accessibilityLabel: "Report this comment" },
+                        react_1.default.createElement(vector_icons_1.Ionicons, { name: "flag-outline", size: 14, color: t.textMuted })))),
                 showReplyInput && (react_1.default.createElement(react_native_1.View, { style: styles.replyInputContainer },
                     react_1.default.createElement(CommentInput_1.CommentInput, { onSubmit: handleReply, onCancel: () => setShowReplyInput(false), showCancel: true, placeholder: `Reply to ${comment.userName}...`, autoFocus: true }))),
                 replies.length > 0 && (react_1.default.createElement(react_native_1.TouchableOpacity, { onPress: () => setShowReplies(!showReplies), style: styles.toggleReplies },
@@ -121,7 +132,7 @@ const CommentItem = ({ comment, currentUserId, currentUserName, currentUserAvata
                         ' ',
                         replies.length === 1 ? 'reply' : 'replies'))))),
         showReplies &&
-            replies.map((reply) => (react_1.default.createElement(exports.CommentItem, { key: reply.id, comment: reply, currentUserId: currentUserId, currentUserName: currentUserName, currentUserAvatar: currentUserAvatar, nestingLevel: nestingLevel + 1, maxNestingLevel: maxNestingLevel, replies: [], onReply: onReply, onEdit: onEdit, onDelete: onDelete, onLike: onLike, onUnlike: onUnlike, enableLikes: enableLikes, enableEditing: enableEditing, enableDeleting: enableDeleting, enableReplies: enableReplies })))));
+            replies.map((reply) => (react_1.default.createElement(exports.CommentItem, { key: reply.id, comment: reply, currentUserId: currentUserId, currentUserName: currentUserName, currentUserAvatar: currentUserAvatar, nestingLevel: nestingLevel + 1, maxNestingLevel: maxNestingLevel, replies: [], onReply: onReply, onEdit: onEdit, onDelete: onDelete, onLike: onLike, onUnlike: onUnlike, canModerate: canModerate, onReport: onReport, enableLikes: enableLikes, enableEditing: enableEditing, enableDeleting: enableDeleting, enableReplies: enableReplies })))));
 };
 exports.CommentItem = CommentItem;
 const styles = react_native_1.StyleSheet.create({

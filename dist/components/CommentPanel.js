@@ -40,8 +40,10 @@ const vector_icons_1 = require("@expo/vector-icons");
 const CommentList_1 = require("./CommentList");
 const CommentInput_1 = require("./CommentInput");
 const theme_1 = require("../theme");
-const CommentPanel = ({ entityId, comments, currentUserId, currentUserName, currentUserAvatar, onAddComment, onEditComment, onDeleteComment, onLikeComment, onUnlikeComment, placeholder = 'Write a comment...', title = 'Comments', showHeader = true, maxNestingLevel = 3, enableLikes = true, enableEditing = true, enableDeleting = true, enableReplies = true, theme, inline = false, inlineMaxListHeight = 320, }) => {
-    const [sortBy, setSortBy] = (0, react_1.useState)('newest');
+const CommentPanel = ({ entityId, comments, currentUserId, currentUserName, currentUserAvatar, onAddComment, onEditComment, onDeleteComment, onLikeComment, onUnlikeComment, placeholder = 'Write a comment...', title = 'Comments', showHeader = true, maxNestingLevel = 3, enableLikes = true, enableEditing = true, enableDeleting = true, enableReplies = true, theme, inline = false, inlineMaxListHeight = 320, lockedMessage, onLockedPress, defaultSort = 'newest', stickToEnd = false, emptyTitle = 'No comments yet', emptyText = 'Be the first to comment!', canModerate = false, onReportComment, }) => {
+    const listRef = (0, react_1.useRef)(null);
+    const atEnd = (0, react_1.useRef)(true);
+    const [sortBy, setSortBy] = (0, react_1.useState)(defaultSort);
     const t = { ...theme_1.DEFAULT_COMMENT_THEME, ...(theme ?? {}) };
     const sortedComments = [...comments].sort((a, b) => {
         switch (sortBy) {
@@ -55,12 +57,8 @@ const CommentPanel = ({ entityId, comments, currentUserId, currentUserName, curr
                 return 0;
         }
     });
-    const handleAddComment = (text) => {
-        onAddComment(text);
-    };
-    const handleReply = (text, parentId) => {
-        onAddComment(text, parentId);
-    };
+    const handleAddComment = (text) => onAddComment(text);
+    const handleReply = (text, parentId) => onAddComment(text, parentId);
     const commentCount = comments.length;
     const sortBtn = (key, label) => {
         const active = sortBy === key;
@@ -79,11 +77,15 @@ const CommentPanel = ({ entityId, comments, currentUserId, currentUserName, curr
                     sortBtn('newest', 'Newest'),
                     sortBtn('popular', 'Popular'),
                     sortBtn('oldest', 'Oldest')))),
-            react_1.default.createElement(react_native_1.ScrollView, { style: [styles.scrollView, inline ? { flex: 0, flexGrow: 0, maxHeight: inlineMaxListHeight } : null], contentContainerStyle: [styles.scrollContent, inline ? styles.scrollContentInline : null], showsVerticalScrollIndicator: react_native_1.Platform.OS === 'web', nestedScrollEnabled: inline }, sortedComments.length > 0 ? (react_1.default.createElement(CommentList_1.CommentList, { comments: sortedComments, currentUserId: currentUserId, currentUserName: currentUserName, currentUserAvatar: currentUserAvatar, maxNestingLevel: maxNestingLevel, onReply: handleReply, onEdit: onEditComment, onDelete: onDeleteComment, onLike: onLikeComment, onUnlike: onUnlikeComment, enableLikes: enableLikes, enableEditing: enableEditing, enableDeleting: enableDeleting, enableReplies: enableReplies })) : (react_1.default.createElement(react_native_1.View, { style: [styles.emptyState, inline ? { flex: 0, paddingVertical: 20 } : null] },
+            react_1.default.createElement(react_native_1.ScrollView, { style: [styles.scrollView, inline ? { flexGrow: 0, flexShrink: 1, flexBasis: 'auto', maxHeight: inlineMaxListHeight } : null], contentContainerStyle: [styles.scrollContent, inline ? styles.scrollContentInline : null], showsVerticalScrollIndicator: react_native_1.Platform.OS === 'web', nestedScrollEnabled: inline, ref: listRef, scrollEventThrottle: 100, onScroll: stickToEnd ? (e) => {
+                    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+                    atEnd.current = contentSize.height - contentOffset.y - layoutMeasurement.height < 80;
+                } : undefined, onContentSizeChange: stickToEnd ? () => { if (atEnd.current)
+                    listRef.current?.scrollToEnd({ animated: false }); } : undefined }, sortedComments.length > 0 ? (react_1.default.createElement(CommentList_1.CommentList, { comments: sortedComments, currentUserId: currentUserId, currentUserName: currentUserName, currentUserAvatar: currentUserAvatar, maxNestingLevel: maxNestingLevel, onReply: handleReply, onEdit: onEditComment, onDelete: onDeleteComment, onLike: onLikeComment, onUnlike: onUnlikeComment, canModerate: canModerate, onReport: onReportComment, enableLikes: enableLikes, enableEditing: enableEditing, enableDeleting: enableDeleting, enableReplies: enableReplies })) : (react_1.default.createElement(react_native_1.View, { style: [styles.emptyState, inline ? { flex: 0, paddingVertical: 20 } : null] },
                 react_1.default.createElement(vector_icons_1.Ionicons, { name: "chatbubbles-outline", size: 48, color: t.textFaint }),
-                react_1.default.createElement(react_native_1.Text, { style: [styles.emptyStateText, { color: t.textFaint }] }, "No comments yet"),
-                react_1.default.createElement(react_native_1.Text, { style: [styles.emptyStateSubtext, { color: t.textFaint }] }, "Be the first to comment!")))),
-            react_1.default.createElement(CommentInput_1.CommentInput, { onSubmit: handleAddComment, placeholder: placeholder }))));
+                react_1.default.createElement(react_native_1.Text, { style: [styles.emptyStateText, { color: t.textFaint }] }, emptyTitle),
+                react_1.default.createElement(react_native_1.Text, { style: [styles.emptyStateSubtext, { color: t.textFaint }] }, emptyText)))),
+            react_1.default.createElement(CommentInput_1.CommentInput, { onSubmit: handleAddComment, placeholder: placeholder, lockedMessage: lockedMessage, onLockedPress: onLockedPress }))));
 };
 exports.CommentPanel = CommentPanel;
 const styles = react_native_1.StyleSheet.create({
@@ -91,8 +93,11 @@ const styles = react_native_1.StyleSheet.create({
         flex: 1,
         backgroundColor: '#fff',
     },
+    // Not `flex: 0`: on web that means a basis of 0%, which collapses the panel in an auto-height page.
     containerInline: {
-        flex: 0,
+        flexGrow: 0,
+        flexShrink: 0,
+        flexBasis: 'auto',
         alignSelf: 'stretch',
     },
     header: {

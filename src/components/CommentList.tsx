@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Comment } from '../types';
+import { useCommentTheme } from '../theme';
 import { CommentItem } from './CommentItem';
 
 interface CommentListProps {
@@ -9,11 +10,13 @@ interface CommentListProps {
   currentUserName: string;
   currentUserAvatar?: string;
   maxNestingLevel: number;
-  onReply: (text: string, parentId: string) => void;
+  onReply: (text: string, parentId: string) => void | Promise<boolean | void>;
   onEdit?: (commentId: string, text: string) => void;
   onDelete?: (commentId: string) => void;
   onLike?: (commentId: string) => void;
   onUnlike?: (commentId: string) => void;
+  canModerate?: boolean;
+  onReport?: (commentId: string) => void;
   enableLikes: boolean;
   enableEditing: boolean;
   enableDeleting: boolean;
@@ -31,6 +34,8 @@ export const CommentList: React.FC<CommentListProps> = ({
   onDelete,
   onLike,
   onUnlike,
+  canModerate,
+  onReport,
   enableLikes,
   enableEditing,
   enableDeleting,
@@ -63,12 +68,13 @@ export const CommentList: React.FC<CommentListProps> = ({
 
   const { rootComments, replyMap } = organizeComments(comments);
 
+  const t = useCommentTheme();
   const getRepliesForComment = (commentId: string): Comment[] => {
     return replyMap.get(commentId) || [];
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, t.gutter === undefined ? null : { paddingHorizontal: t.gutter }]}>
       {rootComments.map((comment) => (
         <CommentItem
           key={comment.id}
@@ -84,6 +90,8 @@ export const CommentList: React.FC<CommentListProps> = ({
           onDelete={onDelete}
           onLike={onLike}
           onUnlike={onUnlike}
+          canModerate={canModerate}
+          onReport={onReport}
           enableLikes={enableLikes}
           enableEditing={enableEditing}
           enableDeleting={enableDeleting}

@@ -1,1 +1,1 @@
-{"version":3,"file":"CommentPanel.d.ts","sourceRoot":"","sources":["../../src/components/CommentPanel.tsx"],"names":[],"mappings":"AAAA,OAAO,KAAmB,MAAM,OAAO,CAAC;AAUxC,OAAO,EAAE,iBAAiB,EAAE,MAAM,UAAU,CAAC;AAK7C,eAAO,MAAM,YAAY,EAAE,KAAK,CAAC,EAAE,CAAC,iBAAiB,CAyHpD,CAAC"}
+{"version":3,"file":"CommentPanel.d.ts","sourceRoot":"","sources":["../../src/components/CommentPanel.tsx"],"names":[],"mappings":"AAAA,OAAO,KAA2B,MAAM,OAAO,CAAC;AAUhD,OAAO,EAAE,iBAAiB,EAAE,MAAM,UAAU,CAAC;AAK7C,eAAO,MAAM,YAAY,EAAE,KAAK,CAAC,EAAE,CAAC,iBAAiB,CAwIpD,CAAC"}
